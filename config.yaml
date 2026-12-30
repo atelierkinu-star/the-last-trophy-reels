@@ -1,0 +1,73 @@
+brand:
+  name: "The Last Trophy"
+  handle: "@lastrophy"
+  watermark_path: "assets/brand/logo_watermark.png"
+  watermark_opacity: 0.48
+  watermark_size: 44
+
+colors:
+  bg_obsidian: "#070B14"
+  platinum_silver: "#E2ECF5"
+  platinum_blue: "#38BDF8"
+  breaking_red: "#FF2A54"
+  white: "#FFFFFF"
+  muted_gray: "#94A3B8"
+
+gemini:
+  text_model: "gemini-3.5-flash"
+  tts_model: "gemini-2.5-flash-preview-tts"
+  tts_voice: "Puck" # Alternatives: Charon, Fenrir, Orus
+  tts_style_prompt: "Enerjik, akıcı, samimi ve heyecanlı bir Türk oyun içerik üreticisi gibi doğal Türkçe ile oku:"
+
+news:
+  max_age_hours: 48
+  max_candidates: 25
+  feeds:
+    - name: "IGN"
+      url: "https://feeds.feedburner.com/ign/games-all"
+      lang: "en"
+    - name: "VGC"
+      url: "https://www.videogameschronicle.com/feed/"
+      lang: "en"
+    - name: "Gematsu"
+      url: "https://www.gematsu.com/feed"
+      lang: "en"
+    - name: "Eurogamer"
+      url: "https://www.eurogamer.net/feed/news"
+      lang: "en"
+    - name: "PC Gamer"
+      url: "https://www.pcgamer.com/rss/"
+      lang: "en"
+    - name: "PlayStation Blog"
+      url: "https://blog.playstation.com/feed/"
+      lang: "en"
+    - name: "Xbox Wire"
+      url: "https://news.xbox.com/en-us/feed/"
+      lang: "en"
+    - name: "Oyungezer"
+      url: "https://oyungezer.com.tr/feed"
+      lang: "tr"
+    - name: "Merlin'in Kazani"
+      url: "https://www.merlininkazani.com/rss/haberler"
+      lang: "tr"
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  frame_width: 1020
+  frame_height: 574
+  frame_y: 540
+  clip_count: 5
+  music_volume_db: -18
+  font_bold: "C:/Windows/Fonts/segoeuib.ttf"
+  font_regular: "C:/Windows/Fonts/segoeui.ttf"
+  ass_font_name: "Segoe UI"
+
+whisper:
+  model_size: "small"
+  compute_type: "int8"
+  language: "tr"
+
+output_dir: "output"
+db_path: "data/history.json"
