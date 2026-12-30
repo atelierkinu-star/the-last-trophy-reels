@@ -45,12 +45,16 @@ jobs:
           python run_pipeline.py --count 1 --output-meta reel_meta.json
 
       - name: Upload temporary video & publish to Instagram
-        if: ${{ secrets.IG_ACCESS_TOKEN != '' && inputs.dry_publish != true }}
+        if: ${{ inputs.dry_publish != true }}
         env:
           GH_TOKEN: ${{ github.token }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
         run: |
+          if [ -z "$IG_ACCESS_TOKEN" ]; then
+            echo "IG_ACCESS_TOKEN not set, skipping Instagram publish."
+            exit 0
+          fi
           MP4_PATH=$(python -c "import json; print(json.load(open('reel_meta.json'))['reel_mp4'])")
           gh release view temp-media || gh release create temp-media --title "Temp Media" --notes "Temporary upload for Instagram ingestion"
           cp "$MP4_PATH" /tmp/reel.mp4
@@ -59,7 +63,7 @@ jobs:
           python -m src.instagram_api --meta reel_meta.json --video-url "$VIDEO_URL"
 
       - name: Cleanup temporary release asset
-        if: always() && secrets.IG_ACCESS_TOKEN != '' && inputs.dry_publish != true
+        if: always() && inputs.dry_publish != true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
