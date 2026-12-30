@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+output/
+data/*.db
+data/*.log
+reel_meta.json
