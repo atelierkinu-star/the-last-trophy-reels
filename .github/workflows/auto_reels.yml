@@ -69,6 +69,36 @@ jobs:
         run: |
           gh release delete-asset temp-media reel.mp4 -y || true
 
+      - name: Publish to YouTube Shorts
+        if: ${{ inputs.dry_publish != true }}
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY_STATUS: public
+        run: |
+          if [ -z "$YT_REFRESH_TOKEN" ]; then
+            echo "YT_REFRESH_TOKEN not set, skipping YouTube Shorts."
+            exit 0
+          fi
+          python -m src.youtube_api --meta reel_meta.json
+
+      - name: Publish to TikTok
+        if: ${{ inputs.dry_publish != true }}
+        continue-on-error: true
+        env:
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          TIKTOK_MODE: inbox
+        run: |
+          if [ -z "$TIKTOK_REFRESH_TOKEN" ]; then
+            echo "TIKTOK_REFRESH_TOKEN not set, skipping TikTok."
+            exit 0
+          fi
+          python -m src.tiktok_api --meta reel_meta.json
+
       - name: Save updated news history
         if: ${{ inputs.dry_publish != true }}
         run: |
