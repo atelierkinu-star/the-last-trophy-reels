@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Last Trophy — Authorization Received</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #070B14; color: #E2ECF5; display: grid; place-items: center; min-height: 100vh; }
+    .box { max-width: 560px; background: #0F172A; border: 1px solid rgba(56,189,248,0.28); border-radius: 14px; padding: 28px; text-align: center; }
+    code { display: block; margin-top: 14px; padding: 10px; background: #070B14; border-radius: 8px; color: #38BDF8; word-break: break-all; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2 style="margin-top:0;">The Last Trophy — Authorization Received</h2>
+    <p style="color:#94A3B8;">You can close this window or return to your assistant.</p>
+    <code id="status">Checking authorization status...</code>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    document.getElementById("status").textContent = params.has("code")
+      ? "Authorization code received cleanly."
+      : (params.get("error_description") || "Ready.");
+  </script>
+</body>
+</html>
