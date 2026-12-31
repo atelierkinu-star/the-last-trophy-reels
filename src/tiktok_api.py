@@ -116,6 +116,15 @@ def upload_tiktok(
             payload["post_info"]["privacy_level"] = "SELF_ONLY"
             init_resp = requests.post(init_url, headers=headers, json=payload, timeout=30)
 
+    if not init_resp.ok and mode == "direct" and "unaudited_client_can_only_post_to_private_accounts" in init_resp.text:
+        print(
+            "[tiktok_api] Hesap herkese acik oldugu icin TikTok onayina kadar "
+            "video Gelen Kutusu / Taslaklar (inbox) moduna aktariliyor."
+        )
+        init_url = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
+        payload = {"source_info": source_info}
+        init_resp = requests.post(init_url, headers=headers, json=payload, timeout=30)
+
     if not init_resp.ok:
         raise RuntimeError(f"TikTok upload init hatasi ({init_resp.status_code}): {init_resp.text}")
     init_data = init_resp.json().get("data") or {}
