@@ -31,5 +31,16 @@
     "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2026-12-31/gta-6",
     "status": "done",
     "created_at": "2026-12-31T12:52:56.200354+00:00"
+  },
+  {
+    "url_norm": "https://www.eurogamer.net/kingdom-come-deliverance-2-daniel-vavra-ai-open-world-rpg",
+    "title_hash": "ddcf43fe447fe8d7859c4a2156a94648493bd694c0e926fcdb4a8ce85a35a24e",
+    "raw_url": "https://www.eurogamer.net/kingdom-come-deliverance-2-daniel-vavra-ai-open-world-rpg",
+    "title": "Kingdom Come: Deliverance 2 director Daniel Vávra is building an open-world RPG on his own with AI",
+    "game_name": "Kingdom Come: Deliverance 2",
+    "slug": "kingdom-come-deliverance-2",
+    "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2026-12-31/kingdom-come-deliverance-2",
+    "status": "done",
+    "created_at": "2026-12-31T17:35:05.179522+00:00"
   }
 ]
