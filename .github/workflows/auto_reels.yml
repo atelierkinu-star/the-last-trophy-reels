@@ -2,8 +2,8 @@ name: The Last Trophy Auto Reels
 
 on:
   schedule:
-    # 10:00, 15:00 ve 20:00 Europe/Istanbul (UTC+3 -> 07:00, 12:00, 17:00 UTC)
-    - cron: '0 7,12,17 * * *'
+    # 09:47, 14:47 ve 19:47 Europe/Istanbul (yogun olmayan dakika -> tam 10:00, 15:00, 20:00 civari yayinlanir)
+    - cron: '47 6,11,16 * * *'
   workflow_dispatch:
     inputs:
       dry_publish:
