@@ -1,20 +1,22 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import json
 import os
 import subprocess
 import urllib.parse
-import webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
 
+from src.tiktok_api import DEFAULT_ENC_PATH, save_refresh_token
+
 ROOT = Path(__file__).resolve().parent.parent
 GH_CMD = r"C:\Users\Samotorius\.gemini\config\plugins\github\skills\github\scripts\gh.cmd"
 REPO = "atelierkinu-star/the-last-trophy-reels"
-REDIRECT_URI = "http://localhost:8766/callback"
+REDIRECT_URI = "https://github.com/atelierkinu-star/the-last-trophy-reels"
 
 
 def _upsert_env(env_path: Path, updates: dict[str, str]) -> None:
@@ -36,6 +38,7 @@ def _upsert_env(env_path: Path, updates: dict[str, str]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="One-time TikTok OAuth setup for The Last Trophy")
+    parser.add_argument("--code", type=str, default=None, help="Redirected URL or authorization code")
     parser.add_argument("--push-github", action="store_true", help="Also push TIKTOK_* secrets to GitHub Actions")
     args = parser.parse_args()
 
@@ -45,40 +48,27 @@ def main() -> None:
     if not (client_key and client_secret):
         raise RuntimeError(".env icinde TIKTOK_CLIENT_KEY ve TIKTOK_CLIENT_SECRET tanimli olmali.")
 
-    auth_code: dict[str, str] = {}
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
-            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if "code" in q:
-                auth_code["code"] = q["code"][0]
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(b"<h2>TikTok baglantisi tamamlandi! Bu pencereyi kapatabilirsiniz.</h2>")
-            else:
-                self.send_response(400)
-                self.end_headers()
-
-        def log_message(self, *_args) -> None:
-            pass
-
     params = urllib.parse.urlencode(
         {
             "client_key": client_key,
-            "scope": "video.upload,video.publish",
+            "scope": "user.info.basic,video.upload,video.publish",
             "response_type": "code",
             "redirect_uri": REDIRECT_URI,
             "state": "thelasttrophy",
         }
     )
     url = f"https://www.tiktok.com/v2/auth/authorize/?{params}"
-    print("Tarayicida TikTok yetkilendirme sayfasi aciliyor...")
-    webbrowser.open(url)
 
-    server = HTTPServer(("localhost", 8766), Handler)
-    while "code" not in auth_code:
-        server.handle_request()
+    raw_code = (args.code or "").strip()
+    if not raw_code:
+        print("AUTHORIZE_URL:", url)
+        return
+
+    if raw_code.startswith("http"):
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(raw_code).query)
+        code = q["code"][0]
+    else:
+        code = raw_code
 
     tok_resp = requests.post(
         "https://open.tiktokapis.com/v2/oauth/token/",
@@ -86,7 +76,7 @@ def main() -> None:
         data={
             "client_key": client_key,
             "client_secret": client_secret,
-            "code": auth_code["code"],
+            "code": code,
             "grant_type": "authorization_code",
             "redirect_uri": REDIRECT_URI,
         },
@@ -103,12 +93,23 @@ def main() -> None:
         "TIKTOK_REFRESH_TOKEN": refresh_token,
     }
     _upsert_env(ROOT / ".env", updates)
-    print("TikTok credentials saved to .env (hidden).")
+    save_refresh_token(client_secret, refresh_token, DEFAULT_ENC_PATH)
+    print("TikTok credentials saved to .env and data/tiktok_token.enc (hidden).")
 
     if args.push_github:
         for k, v in updates.items():
             subprocess.run([GH_CMD, "secret", "set", k, "-R", REPO], input=v, text=True, check=True)
             print(f"GitHub secret updated: {k}")
+        rel = "data/tiktok_token.enc"
+        b64 = base64.b64encode(DEFAULT_ENC_PATH.read_bytes()).decode("ascii")
+        chk = subprocess.run([GH_CMD, "api", f"repos/{REPO}/contents/{rel}", "--jq", ".sha"], capture_output=True, text=True)
+        payload = {"message": "chore: update encrypted tiktok token", "content": b64}
+        if chk.returncode == 0 and chk.stdout.strip():
+            payload["sha"] = chk.stdout.strip()
+        res = subprocess.run([GH_CMD, "api", "-X", "PUT", f"repos/{REPO}/contents/{rel}", "--input", "-"], input=json.dumps(payload), capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"Failed {rel}: {res.stderr}")
+        print("GitHub encrypted token updated: data/tiktok_token.enc")
 
 
 if __name__ == "__main__":
