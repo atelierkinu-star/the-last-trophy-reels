@@ -133,10 +133,11 @@ def produce_one(
         image_urls=images,
         clips_dir=reel_dir / "clips",
         audio_duration=audio_dur,
-        clip_count=int(cfg["video"].get("clip_count", 5)),
+        clip_count=int(cfg["video"].get("clip_count", 6)),
         frame_w=int(cfg["video"]["frame_width"]),
         frame_h=int(cfg["video"]["frame_height"]),
         fps=int(cfg["video"]["fps"]),
+        steam_game_queries=script.get("steam_game_queries") or [script.get("game_name") or story.title],
     )
 
     out_srt = reel_dir / "subtitles.srt"
