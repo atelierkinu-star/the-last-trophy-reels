@@ -9,9 +9,9 @@ from pathlib import Path
 from google import genai
 
 from src.config import get_gemini_api_key, load_config
-from src.db import get_recent_titles, init_db, is_processed, record_reel
+from src.db import get_recent_content_types, get_recent_titles, init_db, is_processed, record_reel
 from src.media_fetcher import fetch_media_clips
-from src.news_fetcher import NewsCandidate, enrich_article, fetch_candidates
+from src.news_fetcher import NewsCandidate, enrich_article, fetch_candidates, fetch_indie_spotlights
 from src.script_writer import generate_reel_script, select_best_story
 from src.subtitle_aligner import align_subtitles
 from src.tts_gemini import generate_test_audio, synthesize_tts
@@ -45,6 +45,7 @@ def produce_one(
     dry_run_render: bool = False,
     custom_url: str | None = None,
     voice_override: str | None = None,
+    mode: str = "auto",
 ) -> Path:
     db_path: Path = cfg["db_path_abs"]
     init_db(db_path)
@@ -58,24 +59,31 @@ def produce_one(
             summary="",
         )
     else:
-        feeds = cfg["news"]["feeds"]
-        candidates = fetch_candidates(
-            feeds=feeds,
-            max_age_hours=int(cfg["news"].get("max_age_hours", 48)),
-            max_candidates=int(cfg["news"].get("max_candidates", 25)),
-        )
+        candidates: list[NewsCandidate] = []
+        if mode in ("auto", "news"):
+            candidates.extend(
+                fetch_candidates(
+                    feeds=cfg["news"]["feeds"],
+                    max_age_hours=int(cfg["news"].get("max_age_hours", 48)),
+                    max_candidates=int(cfg["news"].get("max_candidates", 25)),
+                )
+            )
+        if mode in ("auto", "indie"):
+            candidates.extend(fetch_indie_spotlights(max_items=10))
+
         fresh = [c for c in candidates if not is_processed(db_path, c.url, c.title)]
         if not fresh:
             fresh = candidates
         if not fresh:
-            raise RuntimeError("Hicbir RSS kaynagindan haber cekilemedi.")
+            raise RuntimeError("Hicbir kaynaktan haber veya bagimsiz oyun cekilemedi.")
 
         if dry_run_render:
             story = fresh[0]
         else:
             assert client is not None
             recent_titles = get_recent_titles(db_path, limit=20)
-            story = select_best_story(client, cfg["gemini"]["text_model"], fresh, recent_titles)
+            recent_types = get_recent_content_types(db_path, limit=5)
+            story = select_best_story(client, cfg["gemini"]["text_model"], fresh, recent_titles, recent_types)
 
     enriched_text, images, youtubes = enrich_article(story)
 
@@ -138,6 +146,7 @@ def produce_one(
         frame_h=int(cfg["video"]["frame_height"]),
         fps=int(cfg["video"]["fps"]),
         steam_game_queries=script.get("steam_game_queries") or [script.get("game_name") or story.title],
+        preferred_appid=story.steam_appid,
     )
 
     out_srt = reel_dir / "subtitles.srt"
@@ -184,6 +193,7 @@ def produce_one(
             slug=reel_dir.name,
             output_dir=reel_dir,
             status="done",
+            content_type=story.content_type,
         )
 
     print(f"[pipeline] TAMAMLANDI -> {out_mp4}")
@@ -196,6 +206,7 @@ def main() -> None:
     parser.add_argument("--url", type=str, default=None, help="Belirli bir haber linkinden uret")
     parser.add_argument("--voice", type=str, default=None, help="Gemini TTS ses adi (Charon, Fenrir, Puck)")
     parser.add_argument("--dry-run-render", action="store_true", help="Gemini API olmadan sablon testi yap")
+    parser.add_argument("--mode", choices=["auto", "news", "indie"], default="auto", help="Icerik modu")
     parser.add_argument("--output-meta", type=str, default=None, help="Son uretilen Reels metadata JSON yolu")
     args = parser.parse_args()
 
@@ -218,6 +229,7 @@ def main() -> None:
             dry_run_render=args.dry_run_render,
             custom_url=args.url if idx == 0 else None,
             voice_override=args.voice,
+            mode=args.mode,
         )
 
     if args.output_meta and last_dir is not None:
