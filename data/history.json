@@ -53,5 +53,17 @@
     "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2027-01-01/metro-series-4a-games",
     "status": "done",
     "created_at": "2027-01-01T08:18:39.970075+00:00"
+  },
+  {
+    "url_norm": "https://store.steampowered.com/app/5586390",
+    "title_hash": "36e6b69088c7ee8fa2ef352858e8d9260be6ab09ef7e037e08ba35a5fb85ab1d",
+    "raw_url": "https://store.steampowered.com/app/5586390/",
+    "title": "Can We Cook?",
+    "game_name": "Can We Cook?",
+    "slug": "can-we-cook",
+    "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2027-01-01/can-we-cook",
+    "status": "done",
+    "content_type": "indie_spotlight",
+    "created_at": "2027-01-01T12:31:19.259442+00:00"
   }
 ]
