@@ -88,6 +88,12 @@ def get_recent_titles(db_path: Path, limit: int = 20) -> list[str]:
     return [r["title"] for r in reversed(records[-limit:]) if r.get("title")]
 
 
+def get_recent_content_types(db_path: Path, limit: int = 5) -> list[str]:
+    """Return recent content types ('news' or 'indie_spotlight') to balance feed variety."""
+    records = _load_records(_json_path(db_path))
+    return [r.get("content_type", "news") for r in reversed(records[-limit:])]
+
+
 def record_reel(
     db_path: Path,
     url: str,
@@ -96,6 +102,7 @@ def record_reel(
     slug: str,
     output_dir: Path,
     status: str = "done",
+    content_type: str = "news",
 ) -> None:
     """Record a generated Reel in history JSON."""
     jpath = _json_path(db_path)
@@ -114,6 +121,7 @@ def record_reel(
             "slug": slug,
             "output_dir": str(output_dir),
             "status": status,
+            "content_type": content_type,
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
     )
