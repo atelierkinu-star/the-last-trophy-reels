@@ -4,12 +4,34 @@ import json
 import re
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from google import genai
 from google.genai import types
 
 from src.news_fetcher import NewsCandidate
+
+
+def _load_growth_block() -> str:
+    """Load latest data-driven growth rules from data/growth_rules.json if available."""
+    try:
+        rules_path = Path(__file__).resolve().parent.parent / "data" / "growth_rules.json"
+        if not rules_path.exists():
+            return ""
+        data = json.loads(rules_path.read_text(encoding="utf-8"))
+        lines = []
+        if data.get("prompt_tuning_rule"):
+            lines.append(f"- Ana Strateji Kuralı: {data['prompt_tuning_rule']}")
+        for pat in (data.get("winning_patterns") or [])[:2]:
+            lines.append(f"- Kazanan Kalıp: {pat}")
+        for imp in (data.get("top_improvements") or [])[:3]:
+            lines.append(f"- İyileştirme: {imp}")
+        if not lines:
+            return ""
+        return "\nVERİYE DAYALI OTOMATİK BÜYÜME KURALLARI (son performans analizinden):\n" + "\n".join(lines) + "\n"
+    except Exception:
+        return ""
 
 
 def _parse_json_response(text: str) -> dict[str, Any]:
@@ -99,7 +121,8 @@ def select_best_story(
         "5. Daha önce işlenmiş şu başlıklarla aynı konuyu tekrar seçme:\n"
         f"{json.dumps(recent_titles, ensure_ascii=False)}\n\n"
         "Adaylar:\n"
-        f"{json.dumps(cand_payload, ensure_ascii=False)}\n\n"
+        f"{json.dumps(cand_payload, ensure_ascii=False)}\n"
+        f"{_load_growth_block()}\n"
         "Sadece JSON dön: {\"selected_index\": <int>, \"reason\": \"<kısa Türkçe açıklama>\"}"
     )
 
@@ -169,7 +192,8 @@ def generate_reel_script(
         "- 'steam_game_queries': Steam mağazasında resmi oynanış fragmanı bulunan, içerikle en alakalı 3 adet İngilizce oyun adı listesi.\n"
         "- 'youtube_search_queries': Haberdeki oyunun resmi fragmanı veya oynanış videosunu YouTube'da bulmak için 3 adet İngilizce arama sorgusu listesi.\n"
         "- 'game_name': Oyunun veya konunun kısa adı.\n"
-        "- 'source_credit': Kaynak adı (örn: 'Steam Indie', 'IGN', 'VGC').\n\n"
+        "- 'source_credit': Kaynak adı (örn: 'Steam Indie', 'IGN', 'VGC').\n"
+        f"{_load_growth_block()}\n"
         "Sadece geçerli JSON formatında yanıt ver."
     )
 
