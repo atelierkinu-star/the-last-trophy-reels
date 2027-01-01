@@ -1,0 +1,30 @@
+{
+  "updated_at": "2027-01-01T20:12:23.336951+00:00",
+  "score_out_of_100": 64,
+  "prompt_tuning_rule": "Senaryo yazarken ilk 2 saniyede mutlaka büyük bir oyun şirketinin adını (Sony, Rockstar, Nintendo) veya 'gizli/yasaklandı' gibi bir kanca kelimeyi ana cümlenin başına koy.",
+  "winning_patterns": [
+    "GTA ve Rockstar Games ile ilgili güncel sızıntı/aktör odaklı içerikler yüksek etkileşim oranı (4.01%) getiriyor.",
+    "Sony ve PlayStation gizlilik politikası gibi kritik sektör haberleri yüksek merak uyandırıyor.",
+    "Zelda ve Pokémon gibi ikonik oyun evrenlerine nostaljik veya duygusal yaklaşım TikTok'ta izlenme oranını artırıyor."
+  ],
+  "weak_points": [
+    "Saat 11:00 gibi verimsiz saatlerde atılan bazı videolar algoritmaya takılarak 15-20 izlenmede kalmış.",
+    "YouTube Shorts ve Instagram Reels potansiyeli TikTok'un çok gerisinde kalmış, çapraz yayınlama optimizasyonu eksik."
+  ],
+  "top_improvements": [
+    "[Yüksek] Yayın Saatlerinin Revize Edilmesi: 11:00 gibi düşük etkileşimli saatlerdeki paylaşımlar durdurulmalı; verilerin en yüksek performans gösterdiği 19:00 - 22:00 aralığına odaklanılmalı.",
+    "[Yüksek] İlk 2 Saniye Kancalarının Güçlendirilmesi: Zayıf kalan videolardaki düz bilgilendirme cümleleri yerine, 'Bunu sakın yapmayın' veya 'Sony gizlice değiştirdi' gibi merak unsurları eklenmeli."
+  ],
+  "next_video_ideas": [
+    {
+      "title": "GTA 6 Hakkında Bilinmeyen 3 Kritik Detay",
+      "hook": "Rockstar Games GTA 6 hakkında o bilgiyi sonunda saklayamadı!",
+      "reason": "GTA etiketli içerikler kanalda kanıtlanmış en yüksek etkileşim oranına sahip."
+    },
+    {
+      "title": "PlayStation Plus Sahibi 2026'da Şok Yaşayacak",
+      "hook": "Sony PlayStation politikasını yine sessiz sedasız değiştirdi, haberiniz olsun!",
+      "reason": "Sony gizlilik politikası videosu yüksek performans gösterdi, benzer format merak uyandırıyor."
+    }
+  ]
+}
