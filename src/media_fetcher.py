@@ -17,11 +17,63 @@ USER_AGENT = (
 STEAM_FALLBACK_GAMES = ["Cyberpunk 2077", "God of War Ragnarök", "ELDEN RING", "Grand Theft Auto V"]
 
 
+def _download_steam_trailer_by_appid(appid: int, out_mp4: Path) -> tuple[Path | None, str | None]:
+    """Download official HD gameplay/trailer stream for an exact Steam appid."""
+    headers = {"User-Agent": USER_AGENT}
+    try:
+        det = requests.get(
+            "https://store.steampowered.com/api/appdetails",
+            params={"appids": appid, "l": "english"},
+            headers=headers,
+            timeout=10,
+        )
+        if not det.ok:
+            return None, None
+        app_data = (det.json().get(str(appid)) or {}).get("data") or {}
+        movies = app_data.get("movies") or []
+        if not movies:
+            return None, None
+        movies_sorted = sorted(
+            movies,
+            key=lambda m: (0 if "gameplay" in (m.get("name") or "").lower() else 1),
+        )
+        hero_url = app_data.get("header_image") or movies_sorted[0].get("thumbnail")
+        for mv in movies_sorted[:2]:
+            mp4_obj = mv.get("mp4") or {}
+            stream_url = mv.get("hls_h264") or mp4_obj.get("max") or mp4_obj.get("480")
+            if not stream_url:
+                continue
+            out_mp4.unlink(missing_ok=True)
+            proc = subprocess.run(
+                [
+                    "ffmpeg", "-y", "-i", stream_url, "-t", "90", "-an",
+                    "-vf", "scale=1280:-2:flags=lanczos",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+                    "-pix_fmt", "yuv420p", str(out_mp4),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if proc.returncode == 0 and out_mp4.exists() and out_mp4.stat().st_size > 150_000:
+                if probe_duration(out_mp4) >= 15.0:
+                    print(f"[media_fetcher] Steam HD fragman indirildi: {app_data.get('name')} ({appid})")
+                    return out_mp4, hero_url
+    except Exception as exc:
+        print(f"[media_fetcher] Steam appid ({appid}) uyarisi: {exc}")
+    return None, None
+
+
 def _download_steam_trailer(
     steam_queries: list[str],
     out_mp4: Path,
+    preferred_appid: int | None = None,
 ) -> tuple[Path | None, str | None]:
     """Fetch official HD gameplay/trailer stream directly from Steam Store CDN."""
+    if preferred_appid:
+        mp4, hero = _download_steam_trailer_by_appid(preferred_appid, out_mp4)
+        if mp4 is not None:
+            return mp4, hero
+
     queries = [q.strip() for q in (steam_queries or []) if q and q.strip()]
     for fb in STEAM_FALLBACK_GAMES:
         if fb not in queries:
@@ -312,6 +364,7 @@ def fetch_media_clips(
     frame_h: int = 574,
     fps: int = 30,
     steam_game_queries: list[str] | None = None,
+    preferred_appid: int | None = None,
 ) -> tuple[list[Path], Path | None]:
     """Fetch official Steam/YouTube gameplay clips (or emergency Ken Burns fallback) and hero image."""
     clips_dir.mkdir(parents=True, exist_ok=True)
@@ -319,7 +372,9 @@ def fetch_media_clips(
     hero_img = images[0] if images else None
 
     trailer_raw = clips_dir / "trailer_raw.mp4"
-    downloaded_trailer, steam_hero_url = _download_steam_trailer(steam_game_queries or [], trailer_raw)
+    downloaded_trailer, steam_hero_url = _download_steam_trailer(
+        steam_game_queries or [], trailer_raw, preferred_appid=preferred_appid
+    )
     if downloaded_trailer is None:
         downloaded_trailer = _download_youtube_video(youtube_urls, search_queries, trailer_raw)
 
