@@ -58,7 +58,7 @@ video:
   frame_width: 1020
   frame_height: 574
   frame_y: 540
-  clip_count: 5
+  clip_count: 6
   music_volume_db: -18
   font_bold: "C:/Windows/Fonts/segoeuib.ttf"
   font_regular: "C:/Windows/Fonts/segoeui.ttf"
