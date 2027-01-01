@@ -30,6 +30,8 @@ class NewsCandidate:
     published_at: datetime | None = None
     image_urls: list[str] = field(default_factory=list)
     youtube_urls: list[str] = field(default_factory=list)
+    content_type: str = "news"
+    steam_appid: int | None = None
 
 
 def _parse_date(entry: Any) -> datetime | None:
@@ -140,8 +142,103 @@ def fetch_candidates(
     return pool[:max_candidates]
 
 
+def fetch_indie_spotlights(max_items: int = 10) -> list[NewsCandidate]:
+    """Fetch hyped new & upcoming indie games from Steam Store with guaranteed trailers."""
+    headers = {"User-Agent": USER_AGENT}
+    seen_ids: set[int] = set()
+    spotlights: list[NewsCandidate] = []
+
+    for flt in ("popularcomingsoon", "popularnew"):
+        try:
+            sr = requests.get(
+                "https://store.steampowered.com/search/results/",
+                params={
+                    "query": "",
+                    "start": 0,
+                    "count": 20,
+                    "tags": "492",  # Indie
+                    "filter": flt,
+                    "json": 1,
+                    "cc": "US",
+                    "l": "english",
+                },
+                headers=headers,
+                timeout=12,
+            )
+            if not sr.ok:
+                continue
+            items = sr.json().get("items") or []
+        except Exception as exc:
+            print(f"[news_fetcher] Steam Indie arama hatasi ({flt}): {exc}")
+            continue
+
+        for it in items:
+            m = re.search(r"/apps?/(\d+)/", it.get("logo") or "")
+            if not m:
+                continue
+            appid = int(m.group(1))
+            if appid in seen_ids:
+                continue
+            seen_ids.add(appid)
+
+            try:
+                det = requests.get(
+                    "https://store.steampowered.com/api/appdetails",
+                    params={"appids": appid, "l": "english"},
+                    headers=headers,
+                    timeout=10,
+                )
+                if not det.ok:
+                    continue
+                app_data = (det.json().get(str(appid)) or {}).get("data") or {}
+                if app_data.get("type") != "game" or not app_data.get("movies"):
+                    continue
+
+                rel_info = app_data.get("release_date") or {}
+                coming_soon = bool(rel_info.get("coming_soon"))
+                rel_date = str(rel_info.get("date") or "")
+                if not coming_soon and "2026" not in rel_date and "2027" not in rel_date:
+                    continue
+
+                genres = ", ".join(g.get("description", "") for g in (app_data.get("genres") or [])[:4])
+                devs = ", ".join((app_data.get("developers") or [])[:2])
+                price_info = app_data.get("price_overview") or {}
+                price_str = price_info.get("final_formatted") or ("Free" if app_data.get("is_free") else "Coming Soon")
+                status_label = "Yakında Çıkıyor" if coming_soon else "Yeni Çıktı"
+                desc = _clean_html(app_data.get("short_description") or "")
+
+                summary = (
+                    f"[{status_label}] {app_data.get('name')} | Tür: {genres} | Geliştirici: {devs} | "
+                    f"Çıkış: {rel_date} | Fiyat: {price_str}. {desc}"
+                )[:900]
+
+                imgs = [app_data["header_image"]] if app_data.get("header_image") else []
+                spotlights.append(
+                    NewsCandidate(
+                        title=app_data.get("name") or it.get("name", "Indie Game"),
+                        url=f"https://store.steampowered.com/app/{appid}/",
+                        source="Steam Indie",
+                        lang="en",
+                        summary=summary,
+                        published_at=datetime.now(timezone.utc),
+                        image_urls=imgs,
+                        youtube_urls=[],
+                        content_type="indie_spotlight",
+                        steam_appid=appid,
+                    )
+                )
+                if len(spotlights) >= max_items:
+                    return spotlights
+            except Exception:
+                continue
+    return spotlights
+
+
 def enrich_article(candidate: NewsCandidate) -> tuple[str, list[str], list[str]]:
     """Fetch full article page for text, og:image/gallery images, and YouTube trailer links."""
+    if candidate.content_type == "indie_spotlight":
+        return candidate.summary, list(candidate.image_urls), []
+
     headers = {"User-Agent": USER_AGENT}
     text = candidate.summary
     images = list(candidate.image_urls)
