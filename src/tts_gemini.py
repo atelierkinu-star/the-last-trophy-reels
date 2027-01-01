@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import subprocess
+import time
 import wave
 from pathlib import Path
 
@@ -42,20 +43,33 @@ def synthesize_tts(
     raw_wav = out_wav.with_name("audio_raw.wav")
 
     full_prompt = f"{style_prompt}\n\n{narration}"
-    response = client.models.generate_content(
-        model=model_name,
-        contents=full_prompt,
-        config=types.GenerateContentConfig(
-            response_modalities=["AUDIO"],
-            speech_config=types.SpeechConfig(
-                voice_config=types.VoiceConfig(
-                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                        voice_name=voice_name
-                    )
-                )
-            ),
-        ),
-    )
+    delays = (8, 20, 40)
+    response = None
+    for attempt in range(4):
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=full_prompt,
+                config=types.GenerateContentConfig(
+                    response_modalities=["AUDIO"],
+                    speech_config=types.SpeechConfig(
+                        voice_config=types.VoiceConfig(
+                            prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                                voice_name=voice_name
+                            )
+                        )
+                    ),
+                ),
+            )
+            break
+        except Exception as exc:
+            msg = str(exc).upper()
+            is_transient = any(c in msg for c in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "500", "INTERNAL"))
+            if not is_transient or attempt >= len(delays):
+                raise
+            wait_s = delays[attempt]
+            print(f"[tts_gemini] Gemini TTS gecici hata (deneme {attempt + 1}/4), {wait_s}s bekleniyor...")
+            time.sleep(wait_s)
 
     audio_bytes: bytes | None = None
     for cand in response.candidates or []:
