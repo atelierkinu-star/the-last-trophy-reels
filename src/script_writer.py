@@ -60,35 +60,43 @@ def select_best_story(
     model_name: str,
     candidates: list[NewsCandidate],
     recent_titles: list[str],
+    recent_types: list[str] | None = None,
 ) -> NewsCandidate:
-    """Ask Gemini to pick the #1 highest-viral-potential gaming news story."""
+    """Ask Gemini to pick the #1 highest-viral-potential story or hype indie spotlight."""
     if len(candidates) == 1:
         return candidates[0]
 
     cand_payload = [
         {
             "index": i,
+            "type": c.content_type,
             "source": c.source,
-            "lang": c.lang,
             "title": c.title,
             "summary": c.summary[:280],
         }
         for i, c in enumerate(candidates)
     ]
 
+    last_type = recent_types[0] if recent_types else "news"
+    variety_hint = (
+        "Son paylaşılan içerik bir HABER ('news') olduğu için bu turda özellikle yüksek hype potansiyelli, "
+        "yaratıcı veya görsel olarak çarpıcı bir 'indie_spotlight' (bağımsız/yeni oyun tanıtımı) seçmeye öncelik ver!"
+        if last_type == "news"
+        else "Son içerik bağımsız oyun tanıtımı olduğu için büyük bir haber ('news') varsa onu, yoksa en dikkat çekici 'indie_spotlight' oyununu seç."
+    )
+
     prompt = (
-        "Sen 'The Last Trophy' adli Turkce Instagram oyun haberleri sayfasinin bas editorusun.\n"
-        "Gorevin: Asagidaki guncel oyun haberleri listesinden Instagram Reels olarak en yuksek "
-        "izlenme ve yorum potansiyeline sahip TEK bir haberi secmek.\n\n"
-        "Secim Kriterleri:\n"
-        "1. Buyuk AAA duyurulari, cikis tarihleri, ucretsiz oyunlar, buyuk guncellemeler, PlayStation/Xbox/PC/Nintendo "
-        "gundemi veya Turk oyuncularin cok ilgisini cekecek haberlere oncelik ver.\n"
-        "2. Donanim incelemesi, basit rehber/walkthrough veya cok dar/niş mobil reklamlardan kacin.\n"
-        "3. Daha once islenmis su basliklarla ayni konuyu tekrar secme:\n"
+        "Sen 'The Last Trophy' adlı Türkçe Instagram Reels / TikTok / YouTube Shorts oyun sayfasının baş editörüsün.\n"
+        "Görevin: Aşağıdaki adaylar arasından izleyicinin kaydırmayı durduracağı, en yüksek izlenme ve yorum potansiyeline sahip TEK bir içeriği seçmek.\n\n"
+        "Seçim Kriterleri:\n"
+        "1. SIKICI, sıradan, kurumsal veya küçük/niş haberleri ASLA seçme! Eğer haberler sıkıcıysa kesinlikle 'indie_spotlight' (yeni/yaklaşan bağımsız oyun tanıtımı) seç.\n"
+        f"2. Çeşitlilik Kuralı: {variety_hint}\n"
+        "3. Bağımsız oyunlarda görsel olarak etkileyici, ilginç mekanikli veya 'bunu kesin denemeliyim' dedirten hype oyunları öne çıkar.\n"
+        "4. Daha önce işlenmiş şu başlıklarla aynı konuyu tekrar seçme:\n"
         f"{json.dumps(recent_titles, ensure_ascii=False)}\n\n"
-        "Aday Haberler:\n"
+        "Adaylar:\n"
         f"{json.dumps(cand_payload, ensure_ascii=False)}\n\n"
-        "Sadece JSON don: {\"selected_index\": <int>, \"reason\": \"<kisa Turkce aciklama>\"}"
+        "Sadece JSON dön: {\"selected_index\": <int>, \"reason\": \"<kısa Türkçe açıklama>\"}"
     )
 
     resp = _generate_with_retry(
@@ -114,26 +122,40 @@ def generate_reel_script(
     story: NewsCandidate,
     enriched_text: str,
 ) -> dict[str, Any]:
-    """Generate punchy 30-45s Turkish Reels script, headline, YouTube queries, and Instagram caption."""
+    """Generate punchy 30-45s Turkish Reels script (news or hype indie spotlight)."""
+    if story.content_type == "indie_spotlight":
+        role_block = (
+            "Sen 'The Last Trophy' Türkçe oyun sayfasının yaratıcı editörüsün.\n"
+            "Aşağıdaki YENİ / BAĞIMSIZ OYUN için izleyicide merak ve HYPE uyandıran 30-45 saniyelik bir oyun tanıtımı Reels senaryosu yaz.\n\n"
+            f"Oyun Adı: {story.title}\n"
+            f"Steam Linki: {story.url}\n"
+            f"Oyun Detayları: {enriched_text}\n\n"
+            "İçerik Kuralları:\n"
+            "- 'headline': Videonun üstünde duracak BÜYÜK HARF Türkçe manşet. En fazla 44 karakter, 1 veya 2 satır (satır bölmek için \\n kullan). Örnek: 'BU BAĞIMSIZ OYUN\\nHERKESİ ŞAŞIRTIYOR!'\n"
+            "- 'narration': 85-110 kelimelik enerjik, samimi Türkçe erkek oyuncu dili. İlk cümle ilk 2 saniyede 'bunu kesin görmelisin' dedirten güçlü bir hype kancası olsun. Oyunun türünü, atmosferini, benzersiz oynanış mekaniğini ve çıkış durumunu (çıktı mı, yakında mı) heyecanlı anlat. Son cümlede 'İstek listene ekler misin?' gibi yoruma çeken bir soru sor. Emoji, hashtag, markdown (*, #) veya URL içermesin.\n"
+            "- 'caption': Instagram/TikTok/Shorts açıklaması. Oyunun adı, kısa hype özeti, yorum sorusu ve #indieoyun #yenioyun #oyunönerisi #steam #thelasttrophy #gamingturkiye hashtagleri.\n"
+        )
+    else:
+        role_block = (
+            "Sen 'The Last Trophy' Türkçe Instagram oyun haberleri sayfasının senaristisin.\n"
+            "Aşağıdaki haberden 30-45 saniyelik enerjik, samimi ve viral bir Instagram Reels senaryosu yaz.\n\n"
+            f"Kaynak: {story.source}\n"
+            f"Başlık: {story.title}\n"
+            f"URL: {story.url}\n"
+            f"Detay Metni: {enriched_text}\n\n"
+            "İçerik Kuralları:\n"
+            "- 'headline': Videonun üstünde duracak BÜYÜK HARF Türkçe manşet. En fazla 44 karakter, 1 veya 2 satır (satır bölmek için \\n kullan). Örnek: 'GTA 6 İÇİN YENİ\\nÇIKIŞ TARİHİ SIZDI!'\n"
+            "- 'narration': Gemini TTS ile seslendirilecek 85-110 kelimelik doğal, enerjik, samimi Türkçe erkek oyuncu diliyle metin. İlk cümle ilk 2 saniyede dikkat çeken güçlü bir kanca (hook) olsun. Ardından haberin net gerçeklerini ver. Son cümlede mutlaka izleyiciyi yoruma çeken kısa bir soru (CTA) sor. KESİNLİKLE emoji, hashtag, markdown (*, #), parantez içi yönerge veya URL içermesin.\n"
+            "- 'caption': Instagram açıklaması. Kısa özet + yorum sorusu + en altta Türkçe ve global oyun hashtagleri (#thelasttrophy #oyunhaberleri #gamingturkiye ...).\n"
+        )
+
     prompt = (
-        "Sen 'The Last Trophy' Türkçe Instagram oyun haberleri sayfasının senaristisin.\n"
-        "Aşağıdaki haberden 30-45 saniyelik enerjik, samimi ve viral bir Instagram Reels senaryosu yaz.\n\n"
-        f"Kaynak: {story.source}\n"
-        f"Başlık: {story.title}\n"
-        f"URL: {story.url}\n"
-        f"Detay Metni: {enriched_text}\n\n"
-        "Kurallar:\n"
+        f"{role_block}"
         "- KRİTİK: Tüm Türkçe alanlarda (headline, narration, caption) eksiksiz ve doğru Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) kullan. Asla Türkçe karakterleri İngilizce karşılıklarıyla (İ yerine I, Ğ yerine G, Ş yerine S, Ç yerine C, Ö yerine O, Ü yerine U) değiştirme.\n"
-        "- 'headline': Videonun üstünde duracak BÜYÜK HARF Türkçe manşet. En fazla 44 karakter, 1 veya 2 satır (satır bölmek için \\n kullanabilirsin). Örnek: 'GTA 6 İÇİN YENİ\\nÇIKIŞ TARİHİ SIZDI!'\n"
-        "- 'narration': Gemini TTS ile seslendirilecek 85-110 kelimelik doğal, enerjik, samimi Türkçe erkek oyuncu diliyle metin. "
-        "İlk cümle ilk 2 saniyede dikkat çeken güçlü bir kanca (hook) olsun. Ardından haberin net gerçeklerini ver. "
-        "Son cümlede mutlaka izleyiciyi yoruma çeken kısa bir soru (CTA) sor. "
-        "KESİNLİKLE emoji, hashtag, markdown (*, #), parantez içi yönerge veya URL içermesin; sadece akıcı konuşma metni olsun.\n"
-        "- 'steam_game_queries': Steam mağazasında resmi oynanış fragmanı bulunan, haberle en alakalı 3 adet İngilizce oyun adı listesi. (Haberdeki oyun henüz Steam'de yoksa — örn. GTA 6 veya Metro 2039 — aynı serinin ana oyununu yaz: 'Grand Theft Auto V', 'Metro Exodus'. Genel PlayStation/Xbox/sektör haberi ise o platformun öne çıkan AAA oyunlarını yaz: 'God of War Ragnarök', 'Marvel\\'s Spider-Man 2', 'Halo Infinite').\n"
+        "- 'steam_game_queries': Steam mağazasında resmi oynanış fragmanı bulunan, içerikle en alakalı 3 adet İngilizce oyun adı listesi.\n"
         "- 'youtube_search_queries': Haberdeki oyunun resmi fragmanı veya oynanış videosunu YouTube'da bulmak için 3 adet İngilizce arama sorgusu listesi.\n"
-        "- 'caption': Instagram açıklaması. Kısa özet + yorum sorusu + en altta Türkçe ve global oyun hashtagleri (#thelasttrophy #oyunhaberleri #gamingturkiye ...).\n"
-        "- 'game_name': Haberin odaklandığı oyunun veya konunun kısa adı.\n"
-        "- 'source_credit': Kaynak adı (örn: 'IGN', 'VGC', 'PlayStation Blog').\n\n"
+        "- 'game_name': Oyunun veya konunun kısa adı.\n"
+        "- 'source_credit': Kaynak adı (örn: 'Steam Indie', 'IGN', 'VGC').\n\n"
         "Sadece geçerli JSON formatında yanıt ver."
     )
 
