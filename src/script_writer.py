@@ -129,6 +129,7 @@ def generate_reel_script(
         "İlk cümle ilk 2 saniyede dikkat çeken güçlü bir kanca (hook) olsun. Ardından haberin net gerçeklerini ver. "
         "Son cümlede mutlaka izleyiciyi yoruma çeken kısa bir soru (CTA) sor. "
         "KESİNLİKLE emoji, hashtag, markdown (*, #), parantez içi yönerge veya URL içermesin; sadece akıcı konuşma metni olsun.\n"
+        "- 'steam_game_queries': Steam mağazasında resmi oynanış fragmanı bulunan, haberle en alakalı 3 adet İngilizce oyun adı listesi. (Haberdeki oyun henüz Steam'de yoksa — örn. GTA 6 veya Metro 2039 — aynı serinin ana oyununu yaz: 'Grand Theft Auto V', 'Metro Exodus'. Genel PlayStation/Xbox/sektör haberi ise o platformun öne çıkan AAA oyunlarını yaz: 'God of War Ragnarök', 'Marvel\\'s Spider-Man 2', 'Halo Infinite').\n"
         "- 'youtube_search_queries': Haberdeki oyunun resmi fragmanı veya oynanış videosunu YouTube'da bulmak için 3 adet İngilizce arama sorgusu listesi.\n"
         "- 'caption': Instagram açıklaması. Kısa özet + yorum sorusu + en altta Türkçe ve global oyun hashtagleri (#thelasttrophy #oyunhaberleri #gamingturkiye ...).\n"
         "- 'game_name': Haberin odaklandığı oyunun veya konunun kısa adı.\n"
