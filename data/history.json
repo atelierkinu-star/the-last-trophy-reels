@@ -42,5 +42,16 @@
     "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2026-12-31/kingdom-come-deliverance-2",
     "status": "done",
     "created_at": "2026-12-31T17:35:05.179522+00:00"
+  },
+  {
+    "url_norm": "https://www.eurogamer.net/metro-2039-4a-games-russia-undesirable-organisation",
+    "title_hash": "38985e60a1b3e8d39d72c4e7c2ec85813a5649aa9051847ab8bdde5193c82823",
+    "raw_url": "https://www.eurogamer.net/metro-2039-4a-games-russia-undesirable-organisation",
+    "title": "Russia declares Metro developer 4A Games \"undesirable\" weeks before Metro 2039's release",
+    "game_name": "Metro Series / 4A Games",
+    "slug": "metro-series-4a-games",
+    "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2027-01-01/metro-series-4a-games",
+    "status": "done",
+    "created_at": "2027-01-01T08:18:39.970075+00:00"
   }
 ]
