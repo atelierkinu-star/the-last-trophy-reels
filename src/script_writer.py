@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 from google import genai
@@ -85,14 +86,17 @@ def select_best_story(
         else "Son içerik bağımsız oyun tanıtımı olduğu için büyük bir haber ('news') varsa onu, yoksa en dikkat çekici 'indie_spotlight' oyununu seç."
     )
 
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     prompt = (
+        f"Bugünün tarihi: {today_str}.\n"
         "Sen 'The Last Trophy' adlı Türkçe Instagram Reels / TikTok / YouTube Shorts oyun sayfasının baş editörüsün.\n"
         "Görevin: Aşağıdaki adaylar arasından izleyicinin kaydırmayı durduracağı, en yüksek izlenme ve yorum potansiyeline sahip TEK bir içeriği seçmek.\n\n"
         "Seçim Kriterleri:\n"
         "1. SIKICI, sıradan, kurumsal veya küçük/niş haberleri ASLA seçme! Eğer haberler sıkıcıysa kesinlikle 'indie_spotlight' (yeni/yaklaşan bağımsız oyun tanıtımı) seç.\n"
         f"2. Çeşitlilik Kuralı: {variety_hint}\n"
         "3. Bağımsız oyunlarda görsel olarak etkileyici, ilginç mekanikli veya 'bunu kesin denemeliyim' dedirten hype oyunları öne çıkar.\n"
-        "4. Daha önce işlenmiş şu başlıklarla aynı konuyu tekrar seçme:\n"
+        "4. Eski eğitim hafızandaki çıkış tarihlerini değil, adayların başlık ve özetindeki güncel gerçekleri esas al.\n"
+        "5. Daha önce işlenmiş şu başlıklarla aynı konuyu tekrar seçme:\n"
         f"{json.dumps(recent_titles, ensure_ascii=False)}\n\n"
         "Adaylar:\n"
         f"{json.dumps(cand_payload, ensure_ascii=False)}\n\n"
@@ -123,8 +127,17 @@ def generate_reel_script(
     enriched_text: str,
 ) -> dict[str, Any]:
     """Generate punchy 30-45s Turkish Reels script (news or hype indie spotlight)."""
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    grounding_rule = (
+        f"BUGÜNÜN TARİHİ: {today_str}.\n"
+        "KRİTİK GERÇEKLİK KURALI: Kendi eski eğitim hafızandaki çıkış tarihlerini veya varsayımlarını KESİNLİKLE kullanma! "
+        "Haberin başlığı ve metnindeki gerçeklere ve zaman kipine %100 sadık kal. Örneğin bir oyunun satış rakamı "
+        "('sold / sattı') veriliyorsa o oyun ÇIKMIŞTIR — asla 'çıkmadan önce' veya 'yakında çıkacak' gibi çelişkili "
+        "ifadeler uydurma. Metinde olmayan detay veya tarih ekleme.\n\n"
+    )
     if story.content_type == "indie_spotlight":
         role_block = (
+            grounding_rule +
             "Sen 'The Last Trophy' Türkçe oyun sayfasının yaratıcı editörüsün.\n"
             "Aşağıdaki YENİ / BAĞIMSIZ OYUN için izleyicide merak ve HYPE uyandıran 30-45 saniyelik bir oyun tanıtımı Reels senaryosu yaz.\n\n"
             f"Oyun Adı: {story.title}\n"
@@ -137,6 +150,7 @@ def generate_reel_script(
         )
     else:
         role_block = (
+            grounding_rule +
             "Sen 'The Last Trophy' Türkçe Instagram oyun haberleri sayfasının senaristisin.\n"
             "Aşağıdaki haberden 30-45 saniyelik enerjik, samimi ve viral bir Instagram Reels senaryosu yaz.\n\n"
             f"Kaynak: {story.source}\n"
@@ -144,7 +158,7 @@ def generate_reel_script(
             f"URL: {story.url}\n"
             f"Detay Metni: {enriched_text}\n\n"
             "İçerik Kuralları:\n"
-            "- 'headline': Videonun üstünde duracak BÜYÜK HARF Türkçe manşet. En fazla 44 karakter, 1 veya 2 satır (satır bölmek için \\n kullan). Örnek: 'GTA 6 İÇİN YENİ\\nÇIKIŞ TARİHİ SIZDI!'\n"
+            "- 'headline': Videonun üstünde duracak BÜYÜK HARF Türkçe manşet. En fazla 44 karakter, 1 veya 2 satır (satır bölmek için \\n kullan). Örnek: 'DEV RPG OYUNUNDA\\nREKOR SATIŞ BAŞARISI!'\n"
             "- 'narration': Gemini TTS ile seslendirilecek 85-110 kelimelik doğal, enerjik, samimi Türkçe erkek oyuncu diliyle metin. İlk cümle ilk 2 saniyede dikkat çeken güçlü bir kanca (hook) olsun. Ardından haberin net gerçeklerini ver. Son cümlede mutlaka izleyiciyi yoruma çeken kısa bir soru (CTA) sor. KESİNLİKLE emoji, hashtag, markdown (*, #), parantez içi yönerge veya URL içermesin.\n"
             "- 'caption': Instagram açıklaması. Kısa özet + yorum sorusu + en altta Türkçe ve global oyun hashtagleri (#thelasttrophy #oyunhaberleri #gamingturkiye ...).\n"
         )
