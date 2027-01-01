@@ -65,5 +65,17 @@
     "status": "done",
     "content_type": "indie_spotlight",
     "created_at": "2027-01-01T12:31:19.259442+00:00"
+  },
+  {
+    "url_norm": "https://www.eurogamer.net/gta-6-sales-estimate-65-million-alinea",
+    "title_hash": "8293918f770501538db616445ac90a06a59190c2aeb29ecc08eb21b05c1ac292",
+    "raw_url": "https://www.eurogamer.net/gta-6-sales-estimate-65-million-alinea",
+    "title": "GTA 6 has sold over 65 million copies, according to new analyst estimates",
+    "game_name": "GTA 6",
+    "slug": "gta-6",
+    "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2027-01-01/gta-6",
+    "status": "done",
+    "content_type": "news",
+    "created_at": "2027-01-01T17:40:54.779804+00:00"
   }
 ]
