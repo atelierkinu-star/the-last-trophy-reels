@@ -101,5 +101,17 @@
     "status": "done",
     "content_type": "news",
     "created_at": "2027-01-02T08:27:13.927350+00:00"
+  },
+  {
+    "url_norm": "https://store.steampowered.com/app/4534960",
+    "title_hash": "6c9173b5f10c5be38f4b023328e3e05a56e178a2a1dcba99eb6e0b77ae28244b",
+    "raw_url": "https://store.steampowered.com/app/4534960/",
+    "title": "Dear Passengers",
+    "game_name": "Dear Passengers",
+    "slug": "dear-passengers",
+    "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2027-01-02/dear-passengers",
+    "status": "done",
+    "content_type": "indie_spotlight",
+    "created_at": "2027-01-02T12:22:40.730782+00:00"
   }
 ]
