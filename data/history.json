@@ -89,5 +89,17 @@
     "status": "done",
     "content_type": "indie_spotlight",
     "created_at": "2027-01-01T18:08:13.808101+00:00"
+  },
+  {
+    "url_norm": "https://www.pcgamer.com/games/the-elder-scrolls/its-happening-skyblivion-finally-has-a-release-date",
+    "title_hash": "c4496424c641a4d5598f5e4baa53573f84e65eafb6b04b44d26fe5298806ae5f",
+    "raw_url": "https://www.pcgamer.com/games/the-elder-scrolls/its-happening-skyblivion-finally-has-a-release-date/",
+    "title": "It's happening! Skyblivion finally has a release date",
+    "game_name": "Skyblivion",
+    "slug": "skyblivion",
+    "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2027-01-02/skyblivion",
+    "status": "done",
+    "content_type": "news",
+    "created_at": "2027-01-02T08:27:13.927350+00:00"
   }
 ]
