@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 import subprocess
 from pathlib import Path
 
@@ -14,7 +15,43 @@ USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
-STEAM_FALLBACK_GAMES = ["Cyberpunk 2077", "God of War Ragnarök", "ELDEN RING", "Grand Theft Auto V"]
+
+
+def _normalize_game_text(text: str) -> str:
+    t = text.lower()
+    t = re.sub(r"\bgta\b", "grand theft auto", t)
+    roman = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "v": "5"}
+    for r_num, d_num in roman.items():
+        t = re.sub(rf"\b{r_num}\b", d_num, t)
+    return t
+
+
+def _extract_sequel_numbers(text: str) -> set[str]:
+    norm = _normalize_game_text(text)
+    return set(re.findall(r"\b([2-9])\b", norm))
+
+
+def _game_title_matches(query: str, candidate_name: str) -> bool:
+    """Strictly verify candidate game title matches query without sequel/version mismatch."""
+    q_norm = _normalize_game_text(query)
+    c_norm = _normalize_game_text(candidate_name)
+
+    q_nums = _extract_sequel_numbers(q_norm)
+    c_nums = _extract_sequel_numbers(c_norm)
+    if q_nums:
+        if not (q_nums <= c_nums):
+            return False
+        other_nums = c_nums - q_nums
+        if other_nums:
+            return False
+
+    stop = {"the", "and", "of", "for", "edition", "enhanced", "remastered", "definitive", "official", "trailer", "gameplay", "game"}
+    q_tokens = {tok for tok in re.findall(r"[a-z0-9]{2,}", q_norm) if tok not in stop}
+    c_tokens = {tok for tok in re.findall(r"[a-z0-9]{2,}", c_norm) if tok not in stop}
+    if not q_tokens:
+        return False
+    overlap = len(q_tokens & c_tokens)
+    return overlap >= max(1, math.ceil(len(q_tokens) * 0.5))
 
 
 def _download_steam_trailer_by_appid(appid: int, out_mp4: Path) -> tuple[Path | None, str | None]:
@@ -75,9 +112,8 @@ def _download_steam_trailer(
             return mp4, hero
 
     queries = [q.strip() for q in (steam_queries or []) if q and q.strip()]
-    for fb in STEAM_FALLBACK_GAMES:
-        if fb not in queries:
-            queries.append(fb)
+    if not queries:
+        return None, None
 
     headers = {"User-Agent": USER_AGENT}
     seen_appids: set[int] = set()
@@ -108,6 +144,10 @@ def _download_steam_trailer(
                 if not det.ok:
                     continue
                 app_data = (det.json().get(str(appid)) or {}).get("data") or {}
+                app_name = app_data.get("name") or ""
+                if not _game_title_matches(q, app_name):
+                    print(f"[media_fetcher] Steam eslesmesi reddedildi: '{app_name}' != '{q}'")
+                    continue
                 movies = app_data.get("movies") or []
                 if not movies:
                     continue
@@ -353,6 +393,131 @@ def _ken_burns_from_images(
     return clips
 
 
+def _pick_best_dailymotion_variant(m3u8_text: str) -> tuple[str | None, bool]:
+    """Parse master m3u8 and return (highest-bandwidth variant URL, is_landscape_360p_plus)."""
+    lines = [ln.strip() for ln in m3u8_text.splitlines() if ln.strip()]
+    best_bw = -1
+    best_url: str | None = None
+    best_ok = True
+    for idx, line in enumerate(lines):
+        if line.startswith("#EXT-X-STREAM-INF") and idx + 1 < len(lines):
+            next_line = lines[idx + 1]
+            if not next_line.startswith("http"):
+                continue
+            m = re.search(r"BANDWIDTH=(\d+)", line)
+            bw = int(m.group(1)) if m else 0
+            rm = re.search(r"RESOLUTION=(\d+)x(\d+)", line)
+            is_ok = (int(rm.group(1)) >= int(rm.group(2)) and int(rm.group(2)) >= 360) if rm else True
+            if bw > best_bw:
+                best_bw = bw
+                best_url = next_line
+                best_ok = is_ok
+    if best_url:
+        return best_url, best_ok
+    for ln in lines:
+        if ln.startswith("http"):
+            return ln, True
+    return None, True
+
+
+def _download_dailymotion_video(search_queries: list[str], out_mp4: Path) -> Path | None:
+    """Tier 2: Search Dailymotion API for official/real game trailers & gameplay (works on CI)."""
+    queries = [q.strip() for q in (search_queries or []) if q and q.strip()]
+    if not queries:
+        return None
+
+    sess = requests.Session()
+    sess.headers.update({"User-Agent": USER_AGENT})
+
+    wanted_nums: set[str] = set()
+    query_tokens: set[str] = set()
+    generic = {"official", "trailer", "gameplay", "teaser", "reveal", "hd", "4k", "game", "video", "ps5", "xbox", "pc"}
+    for q in queries:
+        q_norm = _normalize_game_text(q)
+        wanted_nums |= _extract_sequel_numbers(q_norm)
+        query_tokens |= {tok for tok in re.findall(r"[a-z0-9]{2,}", q_norm) if tok not in generic}
+
+    noise_words = ("hoax", "fake", "fan made", "fan-made", "concept", "parody", "in real life", "reaction")
+    candidates_by_id: dict[str, dict] = {}
+    for q in queries[:3]:
+        try:
+            r = sess.get(
+                "https://api.dailymotion.com/videos",
+                params={"search": q, "fields": "id,title,duration,views_total,private", "sort": "relevance", "limit": 8},
+                timeout=12,
+            )
+            if not r.ok:
+                continue
+            for v in (r.json().get("list") or []):
+                vid_id = v.get("id")
+                dur = v.get("duration") or 0
+                title = v.get("title") or ""
+                if not vid_id or v.get("private") or dur < 35 or dur > 900:
+                    continue
+                t_norm = _normalize_game_text(title)
+                if any(nw in t_norm for nw in noise_words):
+                    continue
+                if wanted_nums:
+                    t_nums = _extract_sequel_numbers(t_norm)
+                    if not (wanted_nums <= t_nums) or (t_nums - wanted_nums):
+                        continue
+                if vid_id not in candidates_by_id:
+                    candidates_by_id[vid_id] = v
+        except Exception as exc:
+            print(f"[media_fetcher] Dailymotion arama uyarisi ({q}): {exc}")
+
+    def _score(v: dict) -> tuple[int, int]:
+        t_norm = _normalize_game_text(v.get("title") or "")
+        t_tokens = set(re.findall(r"[a-z0-9]{2,}", t_norm))
+        overlap = len(query_tokens & t_tokens)
+        return (-overlap, -(v.get("views_total") or 0))
+
+    for v in sorted(candidates_by_id.values(), key=_score)[:6]:
+        vid_id = v["id"]
+        try:
+            meta_r = sess.get(f"https://www.dailymotion.com/player/metadata/video/{vid_id}", timeout=12)
+            if not meta_r.ok:
+                continue
+            meta = meta_r.json()
+            if "error" in meta:
+                continue
+            auto_list = (meta.get("qualities") or {}).get("auto") or []
+            if not auto_list or not auto_list[0].get("url"):
+                continue
+            m3_r = sess.get(auto_list[0]["url"], timeout=12)
+            if not m3_r.ok:
+                continue
+            variant_url, is_ok = _pick_best_dailymotion_variant(m3_r.text)
+            if not variant_url or not is_ok:
+                continue
+
+            out_mp4.unlink(missing_ok=True)
+            proc = subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-user_agent", USER_AGENT,
+                    "-i", variant_url,
+                    "-t", "90",
+                    "-an",
+                    "-vf", "scale=1280:-2:flags=lanczos",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+                    "-pix_fmt", "yuv420p",
+                    str(out_mp4),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=90,
+            )
+            if proc.returncode == 0 and out_mp4.exists() and out_mp4.stat().st_size > 150_000:
+                if probe_duration(out_mp4) >= 15.0:
+                    print(f"[media_fetcher] Dailymotion fragman indirildi: {v.get('title', '')[:60]} ({vid_id})")
+                    return out_mp4
+        except Exception as exc:
+            print(f"[media_fetcher] Dailymotion indirme uyarisi ({vid_id}): {exc}")
+            out_mp4.unlink(missing_ok=True)
+    return None
+
+
 def fetch_media_clips(
     youtube_urls: list[str],
     search_queries: list[str],
@@ -375,6 +540,8 @@ def fetch_media_clips(
     downloaded_trailer, steam_hero_url = _download_steam_trailer(
         steam_game_queries or [], trailer_raw, preferred_appid=preferred_appid
     )
+    if downloaded_trailer is None:
+        downloaded_trailer = _download_dailymotion_video(search_queries, trailer_raw)
     if downloaded_trailer is None:
         downloaded_trailer = _download_youtube_video(youtube_urls, search_queries, trailer_raw)
 
