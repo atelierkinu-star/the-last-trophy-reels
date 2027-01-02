@@ -89,5 +89,17 @@
     "status": "done",
     "content_type": "indie_spotlight",
     "created_at": "2027-01-01T18:08:13.808101+00:00"
+  },
+  {
+    "url_norm": "https://www.ign.com/articles/toggle-reduce-gta-6-vignette-effect",
+    "title_hash": "e66b117267b3b77295f62ca89e6c509726fad037dc4136090d5825b942f25181",
+    "raw_url": "https://www.ign.com/articles/toggle-reduce-gta-6-vignette-effect",
+    "title": "Why GTA 6 Players Believe Rockstar Will Soon Add an Options Toggle to Reduce the Vignette Effect",
+    "game_name": "GTA 6",
+    "slug": "gta-6",
+    "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2027-01-02/gta-6",
+    "status": "done",
+    "content_type": "news",
+    "created_at": "2027-01-02T07:43:06.809474+00:00"
   }
 ]
