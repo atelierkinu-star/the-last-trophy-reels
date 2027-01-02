@@ -1,30 +1,31 @@
 {
-  "updated_at": "2027-01-01T20:12:23.336951+00:00",
-  "score_out_of_100": 64,
-  "prompt_tuning_rule": "Senaryo yazarken ilk 2 saniyede mutlaka büyük bir oyun şirketinin adını (Sony, Rockstar, Nintendo) veya 'gizli/yasaklandı' gibi bir kanca kelimeyi ana cümlenin başına koy.",
+  "score_out_of_100": 71,
+  "prompt_tuning_rule": "Senaryo yazarken ilk 2 saniyede kesinlikle izleyicinin ekran başında kalmasını sağlayacak büyük bir marka (Sony, Rockstar) veya 'Bunu sakın yapmayın' / 'Gizlice değiştirdiler' gibi bir merak kancası kullan, ardından hemen yorum bırakmaya zorlayan bir soru sor.",
   "winning_patterns": [
-    "GTA ve Rockstar Games ile ilgili güncel sızıntı/aktör odaklı içerikler yüksek etkileşim oranı (4.01%) getiriyor.",
-    "Sony ve PlayStation gizlilik politikası gibi kritik sektör haberleri yüksek merak uyandırıyor.",
-    "Zelda ve Pokémon gibi ikonik oyun evrenlerine nostaljik veya duygusal yaklaşım TikTok'ta izlenme oranını artırıyor."
+    "Rockstar Games ve GTA odaklı içerikler en yüksek beğeni ve etkileşim oranını (136 beğeni) yakalıyor.",
+    "Sony/PlayStation politikaları ve güncellemeleri kitlede yüksek merak uyandırarak organik izlenmeyi tetikliyor.",
+    "Bağımsız oyun tanıtımlarında (örn. Hackusation) kaydetme (14) ve paylaşım (39) metrikleri çok güçlü performans gösteriyor."
   ],
   "weak_points": [
-    "Saat 11:00 gibi verimsiz saatlerde atılan bazı videolar algoritmaya takılarak 15-20 izlenmede kalmış.",
-    "YouTube Shorts ve Instagram Reels potansiyeli TikTok'un çok gerisinde kalmış, çapraz yayınlama optimizasyonu eksik."
+    "YouTube Shorts kanalında sıfır (0) izlenme sorunu yaşanıyor; başlık, açıklama ve Shorts algoritması optimizasyonları yetersiz kalmış.",
+    "TikTok dışındaki platformlarda (özellikle Instagram ve YouTube) yorum oranları çok düşük seyrediyor."
   ],
   "top_improvements": [
-    "[Yüksek] Yayın Saatlerinin Revize Edilmesi: 11:00 gibi düşük etkileşimli saatlerdeki paylaşımlar durdurulmalı; verilerin en yüksek performans gösterdiği 19:00 - 22:00 aralığına odaklanılmalı.",
-    "[Yüksek] İlk 2 Saniye Kancalarının Güçlendirilmesi: Zayıf kalan videolardaki düz bilgilendirme cümleleri yerine, 'Bunu sakın yapmayın' veya 'Sony gizlice değiştirdi' gibi merak unsurları eklenmeli."
+    "[Yüksek] YouTube Shorts Sıfır İzlenme Problemi: Videoların YouTube algoritmasında öne çıkması için başlıklar soru cümleleriyle bitirilmeli ve hashtag optimizasyonu elden geçirilmeli.",
+    "[Yüksek] Kaydetme ve Paylaşım Odaklı İçerik Artışı: Bağımsız oyun ve gizli özellik duyurularında 'bunu arkadaşına gönder' çağrısı (CTA) senaryolara mutlaka eklenmeli.",
+    "[Orta] Platformlar Arası Çapraz Yayın Stratejisi: TikTok'ta tutan kancalar Instagram ve YouTube için yerel formatlara uyarlanmalı."
   ],
   "next_video_ideas": [
     {
-      "title": "GTA 6 Hakkında Bilinmeyen 3 Kritik Detay",
-      "hook": "Rockstar Games GTA 6 hakkında o bilgiyi sonunda saklayamadı!",
-      "reason": "GTA etiketli içerikler kanalda kanıtlanmış en yüksek etkileşim oranına sahip."
+      "title": "GTA 6'da Oyuncuları Çıldırtacak O Detay Sonunda Ortaya Çıktı!",
+      "hook": "Rockstar Games GTA 6 için o gizli özelliği sonunda resmen sızdırdı!",
+      "reason": "GTA etiketli içerikler kanalda her zaman en yüksek etkileşimi ve beğeniyi getiriyor."
     },
     {
-      "title": "PlayStation Plus Sahibi 2026'da Şok Yaşayacak",
-      "hook": "Sony PlayStation politikasını yine sessiz sedasız değiştirdi, haberiniz olsun!",
-      "reason": "Sony gizlilik politikası videosu yüksek performans gösterdi, benzer format merak uyandırıyor."
+      "title": "Arkadaşınızı Deli Edecek Yeni Ücretsiz Steam Oyunu!",
+      "hook": "Bunu oynamayan arkadaşını hemen etiketle, dostluğunuz bitecek!",
+      "reason": "Bağımsız oyun tanıtımlarında yüksek paylaşım ve kaydetme oranları yakalanıyor."
     }
-  ]
+  ],
+  "updated_at": "2027-01-02T01:23:34.320244+00:00"
 }
