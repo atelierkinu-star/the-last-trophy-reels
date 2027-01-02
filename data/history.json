@@ -113,5 +113,17 @@
     "status": "done",
     "content_type": "indie_spotlight",
     "created_at": "2027-01-02T12:22:40.730782+00:00"
+  },
+  {
+    "url_norm": "https://www.eurogamer.net/sony-sues-us-government-tariff-refund-playstation",
+    "title_hash": "69a13d849c2f0214cc9b190a68e5c149ff03139201821b4d64974ffe65ebc88f",
+    "raw_url": "https://www.eurogamer.net/sony-sues-us-government-tariff-refund-playstation",
+    "title": "Sony sues US government for \"prompt\" tariff refund, after arguing PS5 buyers aren't owed a share",
+    "game_name": "Sony PS5 Tariff Lawsuit",
+    "slug": "sony-ps5-tariff-lawsuit",
+    "output_dir": "/home/runner/work/the-last-trophy-reels/the-last-trophy-reels/output/2027-01-02/sony-ps5-tariff-lawsuit",
+    "status": "done",
+    "content_type": "news",
+    "created_at": "2027-01-02T17:21:13.150925+00:00"
   }
 ]
