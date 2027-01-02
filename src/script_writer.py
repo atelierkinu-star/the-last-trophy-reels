@@ -189,8 +189,8 @@ def generate_reel_script(
     prompt = (
         f"{role_block}"
         "- KRİTİK: Tüm Türkçe alanlarda (headline, narration, caption) eksiksiz ve doğru Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) kullan. Asla Türkçe karakterleri İngilizce karşılıklarıyla (İ yerine I, Ğ yerine G, Ş yerine S, Ç yerine C, Ö yerine O, Ü yerine U) değiştirme.\n"
-        "- 'steam_game_queries': Steam mağazasında resmi oynanış fragmanı bulunan, içerikle en alakalı 3 adet İngilizce oyun adı listesi.\n"
-        "- 'youtube_search_queries': Haberdeki oyunun resmi fragmanı veya oynanış videosunu YouTube'da bulmak için 3 adet İngilizce arama sorgusu listesi.\n"
+        "- 'steam_game_queries': SADECE haberdeki oyunun TAM İngilizce adını içeren liste (oyun Steam'de yoksa veya henüz çıkmadıysa boş liste [] döndür; ASLA eski bir devam oyununu örn. GTA 6 yerine Grand Theft Auto V yazma).\n"
+        "- 'youtube_search_queries': Haberdeki oyunun resmi fragmanı veya oynanış videosunu bulmak için 3 adet net İngilizce arama sorgusu listesi (örn: ['Grand Theft Auto VI Trailer 1', 'GTA 6 official trailer', 'Grand Theft Auto 6 gameplay']).\n"
         "- 'game_name': Oyunun veya konunun kısa adı.\n"
         "- 'source_credit': Kaynak adı (örn: 'Steam Indie', 'IGN', 'VGC').\n"
         f"{_load_growth_block()}\n"
